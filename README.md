@@ -15,7 +15,7 @@ Trabajo final para **Enfoque Estadístico del Aprendizaje (EEA)** — Maestría 
 
 | Archivo | Descripción |
 |---|---|
-| `index.html` | Presentación completa de 35 diapositivas (9 gráficos embebidos, densidad beta interactiva, simulación de 20.000 dólares y calculadora en vivo con liquidez) |
+| `index.html` | Presentación completa de 35 diapositivas (10 gráficos embebidos, densidad beta interactiva, simulación de 20.000 dólares y calculadora en vivo con liquidez) |
 | `analisis_regresion_beta.R` | Script reproducible en R usando `betareg`, `lmtest` y `emmeans` |
 | `Beta_Regression_perdida_valor.ipynb` | Notebook ejecutada en Python con explicaciones paso a paso, gráficos, pruebas LRT y calculadora |
 | `data/dataset_imputado.parquet` | Conjunto de datos imputado sobre publicaciones de MercadoLibre Argentina |
@@ -25,7 +25,7 @@ Trabajo final para **Enfoque Estadístico del Aprendizaje (EEA)** — Maestría 
 - **Cohorte analítica:** `60.243` vehículos usados (años 2011 a 2025, `≥ 5.000` kilómetros, `256` modelos con `≥ 20` avisos, tras limpiar `1.847` precios de salida anómalos).
 - **Variable respuesta:** pérdida de valor respecto del precio de salida oficial deflactado por índice sectorial propio $I_t$ (base 2025–2026 = 1,00).
 - **Especificación en R (`betareg`):** submodelo de media con enlace `logit` e interacciones (`marca × antigüedad` y `kilometraje × antigüedad`) + submodelo de precisión $\phi$ con enlace `log` incorporando **`log(liquidez)`** por modelo (calculada exclusivamente sobre entrenamiento).
-- **Desempeño en prueba (`12.049` autos):** error absoluto medio `6,53` puntos, Pseudo $R^2 = 0,737$, `+807,5` de log-verosimilitud frente a mínimos cuadrados ordinarios y residuos cuantílicos centrados (`media = +0,003`, `desvío = 0,954`).
+- **Desempeño en prueba (`12.049` autos):** error absoluto medio `6,53` puntos, Pseudo $R^2 = 0,737$, `+807,5` de log-verosimilitud frente a la regresión lineal y residuos cuantílicos centrados (`media = +0,003`, `desvío = 0,954`).
 
 ## Cómo reproducir en R
 
