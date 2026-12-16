@@ -15,7 +15,7 @@ Trabajo final para **Enfoque Estadístico del Aprendizaje (EEA)** — Maestría 
 
 | Archivo | Descripción |
 |---|---|
-| `index.html` | Presentación de **27 diapositivas principales + 6 de Anexo técnico** (11 gráficos embebidos, densidad beta interactiva, simulación de 20.000 dólares y calculadora en vivo con volumen de publicaciones) |
+| `index.html` | Presentación de **27 diapositivas principales + 6 de Anexo técnico** (10 gráficos embebidos, densidad beta interactiva con referencia, simulación de 20.000 dólares y calculadora en vivo con volumen de publicaciones) |
 | `analisis_regresion_beta.R` | Script reproducible en R usando `betareg`, `lmtest` y `emmeans` |
 | `Beta_Regression_perdida_valor.ipynb` | Notebook ejecutada en Python con explicaciones paso a paso, gráficos, pruebas LRT y calculadora |
 | `data/dataset_imputado.parquet` | Conjunto de datos imputado sobre publicaciones de MercadoLibre Argentina |
