@@ -34,11 +34,3 @@ install.packages(c("arrow", "dplyr", "betareg", "lmtest", "emmeans", "ggplot2"))
 source("analisis_regresion_beta.R")
 ```
 
-## Cómo trabajar colaborativamente
-
-1. Cloná el repositorio:
-   ```bash
-   git clone https://github.com/AgustinBerna/EEA_autosusados.git
-   ```
-2. Para proponer cambios en la presentación, editá `index.html` (o usá el botón **Editar** → **Guardar copia** y reemplazá `index.html`), hacé commit en una rama o en `main` y subilo con `git push`.
-3. Cada push a `main` actualiza automáticamente la web en https://agustinberna.github.io/EEA_autosusados/ (requiere tener GitHub Pages habilitado en **Settings → Pages → Branch: `main` / `(root)`**).
