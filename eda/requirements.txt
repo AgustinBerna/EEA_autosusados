@@ -1,0 +1,11 @@
+pandas
+pyarrow
+numpy
+matplotlib
+seaborn
+jupyter
+nbconvert
+ipykernel
+requests
+xlrd
+rapidfuzz
