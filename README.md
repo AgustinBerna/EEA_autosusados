@@ -1,51 +1,68 @@
-# Regresión Beta y Depreciación de Autos Usados en Argentina
+# Regresión beta aplicada a la depreciación de autos usados en Argentina
 
-Trabajo final para **Enfoque Estadístico del Aprendizaje (EEA)** — Maestría en Ciencia de Datos (UBA).
+Trabajo final de **Enfoque Estadístico del Aprendizaje** · Maestría en Ciencia de Datos · Universidad de Buenos Aires · 2026
 
-## Presentación interactiva (GitHub Pages)
+Axel Allo · Agustín Bernacchia · Pablo García Parisi · Tomás Roel
 
-- **Ver presentación en vivo:** https://agustinberna.github.io/EEA_autosusados/
-- **Atajos útiles durante la exposición:**
-  - `←` / `→` o barra espaciadora: avanzar o retroceder diapositiva
-  - `N`: abrir notas del expositor
-  - `E`: activar modo edición (permite editar textos y reemplazar gráficos y luego descargar copia con **Guardar copia**)
-  - `F`: pantalla completa
+**[Ver la presentación interactiva](https://agustinberna.github.io/EEA_autosusados/)** · [Explorar los datos](eda/01_eda_limpieza.ipynb) · [Ver el modelado y las aplicaciones](02_modelado_beta.ipynb)
 
-## Contenido del repositorio
+¿Qué proporción de su valor pierde un auto usado respecto de su precio de referencia como 0 km? ¿Cuánto varía esa pérdida entre autos de características similares? Usamos publicaciones de Mercado Libre Argentina para estudiar ambas preguntas con una regresión beta.
 
-| Archivo | Descripción |
-|---|---|
-| `index.html` | Presentación de **28 diapositivas principales + 6 de Anexo técnico** (10 gráficos embebidos, densidad beta interactiva con referencia, simulación de 20.000 dólares y calculadora en vivo con volumen de publicaciones) |
-| `analisis_regresion_beta.R` | Script reproducible en R usando `betareg`, `lmtest` y `emmeans` |
-| `Beta_Regression_perdida_valor.ipynb` | Notebook ejecutada en Python con explicaciones paso a paso, gráficos, pruebas LRT y calculadora |
-| `data/dataset_imputado.parquet` | Conjunto de datos imputado sobre publicaciones de MercadoLibre Argentina |
-| `eda/01_eda_limpieza.ipynb` | Notebook en Python: cálculo del target, limpieza y análisis exploratorio sobre el dataset final |
-| `data/dataset_modelo.parquet` | **Dataset limpio y listo para modelar** (salida del notebook anterior) |
-| `data/referencias/` | Precios 0km corregidos (guías CCA), tipo de cambio mensual, CPI e IPA |
-| `eda/recalcular_0km.py` | Script que regenera `data/referencias/0km_corregido.parquet` (no hace falta correrlo) |
+## Cómo medimos la depreciación
 
-## Resumen del modelo final
-
-- **Cohorte analítica:** `60.243` vehículos usados (años 2011 a 2025, `≥ 5.000` kilómetros, `256` modelos con `≥ 20` avisos, tras limpiar `1.847` precios de salida anómalos).
-- **Variable respuesta:** pérdida de valor respecto del precio de salida oficial deflactado por índice sectorial propio $I_t$ (base 2025–2026 = 1,00).
-- **Especificación en R (`betareg`):** submodelo de media con enlace `logit` e interacciones (`marca × antigüedad` y `kilometraje × antigüedad`) + submodelo de precisión $\phi$ con enlace `log` incorporando **`log(volumen)`** (volumen de publicaciones por modelo, calculado exclusivamente sobre entrenamiento).
-- **Desempeño en prueba (`12.049` autos):** error absoluto medio `6,53` puntos (similar a regresión lineal: `6,56`), correlación al cuadrado `0,737`, **`+807,5` de log-verosimilitud** frente a la regresión lineal y residuos cuantílicos centrados (`media = +0,003`, `desvío = 0,954`).
-
-## Dataset para el modelo (`data/dataset_modelo.parquet`)
-
-`62.567` autos × 13 columnas, sin nulos. Sale de `eda/01_eda_limpieza.ipynb`.
-
-- **Target:** `depreciacion = 1 - precio_usd / precio_0km`, en (0, 1).
-- **Precio 0km:** guías CCA en dólar blue del año del auto, llevado a USD 2026 por CPI de EE.UU. Para autos de 2020 a 2024 (cepo y brecha) se usa el precio 0km actual del mismo modelo.
-- **Variables:** `antiguedad` (1 a 15), `kilometros`, `marca`, `modelo`, `tipo_vehiculo`, `cilindrada_l`, `potencia_hp`, `combustible`, `transmision`, `puertas`. Además `precio_usd` y `precio_0km`, que **no** deben usarse como predictoras porque forman el target.
-- **Limpieza:** duplicados, datos imposibles (puertas, potencia, km de relleno, más de 60.000 km por año), precios fuera de rango respecto de su marca, modelo y año, y outliers de depreciación (3×IQR por antigüedad).
-
-Para correr el notebook (desde `eda/`): `pip install -r requirements.txt` y ejecutarlo de arriba a abajo.
-
-## Cómo reproducir en R
-
-```r
-install.packages(c("arrow", "dplyr", "betareg", "lmtest", "emmeans", "ggplot2"))
-source("analisis_regresion_beta.R")
+```text
+depreciación = 1 − precio publicado del usado / precio de referencia del 0 km
 ```
 
+Por ejemplo, si el usado se publica a USD 15.000 y la referencia es USD 20.000, la depreciación estimada es del **25 %**.
+
+El precio de referencia se construye a partir de las guías de la Cámara del Comercio Automotor (CCA). Para 2020–2024 se usa el precio actual del 0 km del mismo modelo. Para los demás años se convierte el precio histórico a dólares al tipo de cambio blue y se ajusta por la inflación de Estados Unidos. Este cambio de criterio puede afectar la comparación entre antigüedades.
+
+El análisis se limita a depreciaciones estrictamente entre 0 y 1. Los dos precios se usan para construir la respuesta y se excluyen de los predictores. Los avisos reflejan precios publicados. El estudio compara vehículos distintos y no sigue las ventas de un mismo auto a lo largo del tiempo.
+
+## Del análisis exploratorio al modelo
+
+1. **Preparación.** El [notebook de limpieza](eda/01_eda_limpieza.ipynb) cruza las publicaciones con los precios de referencia, calcula la depreciación y aplica controles de calidad. El resultado tiene 62.567 filas y 13 columnas.
+2. **Partición.** El [notebook de modelado](02_modelado_beta.ipynb) elimina 108 filas idénticas y divide las **62.459 publicaciones** restantes en 49.967 para entrenamiento y 12.492 para prueba, con partición aleatoria 80/20 y semilla 42.
+3. **Estimación.** Se comparan regresiones lineales por mínimos cuadrados ordinarios (OLS) y regresiones beta de complejidad creciente. El modelo final, **M5**, estima la media y la precisión de la distribución beta.
+4. **Aplicación.** Se comparan perfiles de vehículos, se estima cuánto valor conservarían desde 0 km y se simula la pérdida durante la tenencia de un usado.
+
+### ¿Qué estima M5?
+
+| Componente | Enlace | Variables |
+|---|---|---|
+| Depreciación media (μ) | Logit | Antigüedad, logaritmo de la antigüedad, del kilometraje y de la potencia, cilindrada, marca agrupada, tipo de vehículo, combustible, transmisión y puertas |
+| Precisión (φ) | Logarítmico | Antigüedad, logaritmo de la potencia y tipo de vehículo |
+
+La media incluye dos interacciones que permiten que la asociación de la marca y del logaritmo del kilometraje con la depreciación cambie según la antigüedad. A igual media, una mayor precisión implica menor dispersión entre publicaciones comparables.
+
+## Resultados en las 12.492 publicaciones de prueba
+
+| Modelo | Error absoluto medio (puntos porcentuales) | Predicciones fuera del rango |
+|---|---:|---:|
+| OLS simple | 9,09 | 0 |
+| Beta con precisión variable (M4) | 7,46 | 0 |
+| **Beta con interacciones (M5)** | **7,12** | **0** |
+| OLS con los mismos predictores que la media de M5 | 7,17 | 3 |
+
+La diferencia de error entre M5 y OLS completo es pequeña. El aporte de la regresión beta es que permite estimar la dispersión y construir intervalos predictivos dentro de la escala de la depreciación. El intervalo del 80 % de M5 cubrió el **83,31 %** de los valores observados y el del 95 % cubrió el **95,14 %**. La cobertura varía con la antigüedad.
+
+Son resultados de **validación interna**. Un mismo modelo comercial puede aparecer en ambos conjuntos y la muestra de prueba se usó para comparar especificaciones. Las diferencias ajustadas entre marcas se interpretan como asociaciones.
+
+> Algunas tablas del anexo de la presentación corresponden a un análisis con deflactor sectorial y 60.243 publicaciones. El MAE de 6,53 puntos de esas tablas pertenece a esa especificación. Los resultados de este README corresponden al notebook de modelado de este repositorio.
+
+## Cómo reproducir el análisis
+
+Desde la raíz del repositorio, en un entorno de Python, instalá las dependencias e iniciá Jupyter.
+
+```bash
+python -m pip install -r eda/requirements.txt
+python -m pip install scipy scikit-learn statsmodels patsy threadpoolctl
+jupyter notebook
+```
+
+- **Para empezar por el modelo**, abrí [02_modelado_beta.ipynb](02_modelado_beta.ipynb) y ejecutá las celdas en orden. El archivo [dataset_modelo.parquet](data/dataset_modelo.parquet) ya está incluido.
+- **Para reconstruir los datos**, ejecutá primero [01_eda_limpieza.ipynb](eda/01_eda_limpieza.ipynb) desde la carpeta `eda/`. Lee [dataset_imputado.parquet](data/dataset_imputado.parquet) y las [referencias de precios](data/referencias/), y vuelve a generar `data/dataset_modelo.parquet`. El script [recalcular_0km.py](eda/recalcular_0km.py) permite regenerar la referencia de 0 km.
+- **Para exportar la calculadora**, la última celda de la sección 8.14 genera `exportacion_M5_bloque4.json`. En Jupyter local, omití `from google.colab import files` y `files.download(...)`. El archivo queda guardado en el directorio de trabajo.
+
+La [presentación](index.html) también se puede abrir directamente en el navegador. Usá las flechas para recorrerla, `F` para pantalla completa y `N` para las notas del expositor.
